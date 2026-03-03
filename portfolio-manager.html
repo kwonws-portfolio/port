@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Portfolio Intelligence</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b7ef5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface2: #f0f2f7;
+  --border: #dde2ed;
+  --border2: #c8cfdf;
+  --text: #1a2035;
+  --text2: #4a5578;
+  --text3: #8f9ab5;
+  --accent: #3b7ef5;
+  --accent2: #1e5fd4;
+  --green: #0fa876;
+  --red: #e03e3e;
+  --yellow: #d4a010;
+  --purple: #7c5cbf;
+  --gold: #b5882a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── PWA Install Banner ── */
+#installBanner {
+  display: none;
+  position: fixed;
+  bottom: calc(16px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 22px;
+  z-index: 999;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  max-width: 340px;
+  width: 90%;
+}
+#installBanner.show { display: flex; }
+#installBanner button { background: var(--accent); border: none; color: #fff; padding: 6px 14px; border-radius: 7px; font-size: 22px; cursor: pointer; white-space: nowrap; }
+#installBanner .dismiss { background: transparent; border: 1px solid rgba(255,255,255,0.3); margin-left: auto; }
+
+/* ── Layout: Desktop sidebar + content, Mobile bottom nav ── */
+.app {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ── Sidebar (Desktop) ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-top: var(--safe-top);
+}
+
+.logo { padding: 22px 20px 16px; border-bottom: 1px solid var(--border); }
+.logo-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); line-height: 1.25; }
+.logo-sub { font-size: 22px; color: var(--text3); font-family: 'DM Mono', monospace; letter-spacing: 1.2px; text-transform: uppercase; margin-top: 3px; }
+
+.nav { padding: 12px 8px; flex: 1; }
+.nav-label { font-size: 22px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; font-family: 'DM Mono', monospace; padding: 0 10px; margin-bottom: 4px; margin-top: 14px; }
+.nav-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 7px; cursor: pointer; font-size: 22px; color: var(--text2); font-weight: 400; transition: all 0.15s; border: 1px solid transparent; user-select: none; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(59,126,245,0.1); color: var(--accent2); border-color: rgba(59,126,245,0.22); }
+.nav-icon { font-size: 22px; width: 18px; text-align: center; flex-shrink: 0; }
+
+.sidebar-total { margin: 0 8px 12px; background: var(--accent); border-radius: 10px; padding: 13px 14px; }
+.sidebar-total-label { font-size: 22px; color: rgba(255,255,255,0.7); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+.sidebar-total-value { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; color: #fff; word-break: break-all; }
+.sidebar-total-count { font-size: 22px; color: rgba(255,255,255,0.75); margin-top: 2px; }
+
+/* API key indicator in sidebar */
+.api-status { margin: 0 8px 8px; display: flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; transition: all 0.15s; }
+.api-status:hover { border-color: var(--accent); }
+.api-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.api-dot.ok { background: var(--green); }
+.api-status-text { font-size: 17px; color: var(--text2); flex: 1; }
+
+/* ── Main ── */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  padding-top: calc(14px + var(--safe-top));
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.page-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+.btn { padding: 7px 14px; border-radius: 7px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 22px; cursor: pointer; font-family: 'Pretendard', sans-serif; font-weight: 500; transition: all 0.15s; display: flex; align-items: center; gap: 5px; white-space: nowrap; user-select: none; }
+.btn:hover { background: var(--surface); border-color: var(--accent); color: var(--accent2); }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+.btn-icon { padding: 7px 10px; }
+
+.content {
+  padding: 24px 30px;
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Bottom Nav (Mobile only) ── */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 8px 0 calc(8px + var(--safe-bottom));
+  z-index: 50;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.bn-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  cursor: pointer;
+  color: var(--text3);
+  transition: color 0.15s;
+  user-select: none;
+}
+.bn-item.active { color: var(--accent); }
+.bn-icon { font-size: 22px; line-height: 1; }
+.bn-label { font-size: 22px; font-weight: 500; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 3px; margin-bottom: 18px; width: fit-content; overflow-x: auto; flex-shrink: 0; }
+.tab { padding: 6px 16px; border-radius: 7px; font-size: 22px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all 0.15s; white-space: nowrap; }
+.tab.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+
+/* ── Summary Cards ── */
+.summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 16px 18px; }
+.stat-label { font-size: 22px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; margin-bottom: 6px; }
+.stat-value { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--text); }
+.stat-sub { font-size: 22px; font-family: 'DM Mono', monospace; margin-top: 4px; color: var(--text2); }
+
+.pos { color: var(--green); } .neg { color: var(--red); }
+
+.grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+/* ── Panel ── */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border); }
+.panel-title { font-size: 22px; font-weight: 600; color: var(--text); }
+.panel-body { padding: 15px 20px; }
+
+/* ── Table ── */
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font-size: 22px; color: var(--text3); letter-spacing: 1.2px; text-transform: uppercase; font-family: 'DM Mono', monospace; font-weight: 400; padding: 0 0 9px; border-bottom: 1px solid var(--border); }
+.table th:not(:first-child) { text-align: right; }
+.table td { padding: 10px 0; font-size: 22px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table td:not(:first-child) { text-align: right; font-family: 'DM Mono', monospace; }
+.table tr:last-child td { border-bottom: none; }
+.table tr:hover td { background: rgba(59,126,245,0.02); }
+
+.ticker-badge { display: inline-block; background: rgba(59,126,245,0.1); color: var(--accent2); font-family: 'DM Mono', monospace; font-size: 22px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+.stock-name { font-size: 17px; color: var(--text2); margin-top: 2px; }
+
+.value-input { background: transparent; border: none; border-bottom: 1px solid var(--border2); color: var(--text); font-family: 'DM Mono', monospace; font-size: 22px; width: 120px; outline: none; text-align: right; padding: 2px 4px; transition: border-color 0.15s; }
+.value-input:focus { border-bottom-color: var(--accent); background: rgba(59,126,245,0.04); border-radius: 3px 3px 0 0; }
+
+.mkt-badge { font-size: 17px; font-family: 'DM Mono', monospace; padding: 2px 5px; border-radius: 3px; }
+.mkt-kr { background: rgba(15,168,118,0.1); color: var(--green); }
+.mkt-us { background: rgba(59,126,245,0.1); color: var(--accent2); }
+.mkt-etf { background: rgba(212,160,16,0.1); color: var(--yellow); }
+
+/* ── Sectors ── */
+.sector-list { display: flex; flex-direction: column; gap: 10px; }
+.sector-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.sector-name { font-size: 22px; color: var(--text); }
+.sector-pct { font-family: 'DM Mono', monospace; font-size: 17px; color: var(--text2); }
+.bar-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 2px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+.c1{background:#3b7ef5} .c2{background:#0fa876} .c3{background:#7c5cbf} .c4{background:#d4a010} .c5{background:#b5882a} .c6{background:#e07020} .c7{background:#e03e3e} .c8{background:#0891b2}
+
+/* ── Donut ── */
+.donut-legend { display: flex; flex-direction: column; gap: 6px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 17px; color: var(--text2); }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── News ── */
+.news-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 22px; font-weight: 500; border: 1px solid var(--border2); background: var(--surface2); color: var(--text2); cursor: pointer; transition: all 0.15s; font-family: 'DM Mono', monospace; }
+.filter-chip.active { background: rgba(59,126,245,0.1); border-color: rgba(59,126,245,0.3); color: var(--accent2); }
+
+.news-list { display: flex; flex-direction: column; gap: 10px; }
+.news-item { border: 1px solid var(--border); border-radius: 9px; padding: 13px 15px; background: var(--surface); cursor: pointer; }
+.news-meta { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.news-ticker { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 600; padding: 2px 6px; border-radius: 3px; background: rgba(59,126,245,0.1); color: var(--accent2); }
+.news-sentiment { font-size: 22px; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+.sent-pos { background: rgba(15,168,118,0.1); color: var(--green); }
+.sent-neg { background: rgba(224,62,62,0.1); color: var(--red); }
+.sent-neu { background: rgba(0,0,0,0.05); color: var(--text2); }
+.news-time { font-size: 22px; color: var(--text3); font-family: 'DM Mono', monospace; margin-left: auto; }
+.news-headline { font-size: 26px; font-weight: 500; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+.news-summary { font-size: 22px; color: var(--text2); line-height: 1.6; display: none; margin-top: 6px; }
+.news-expand-btn { font-size: 22px; color: var(--accent); cursor: pointer; margin-top: 6px; background: none; border: none; font-family: 'Pretendard', sans-serif; padding: 0; display: block; }
+
+/* ── AI Panel ── */
+.ai-panel { background: linear-gradient(135deg, rgba(59,126,245,0.05), rgba(124,92,191,0.05)); border: 1px solid rgba(59,126,245,0.2); border-radius: 11px; overflow: hidden; }
+.ai-header { padding: 13px 16px; border-bottom: 1px solid rgba(59,126,245,0.12); display: flex; align-items: center; justify-content: space-between; }
+.ai-badge { display: flex; align-items: center; gap: 7px; }
+.ai-dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+.ai-title { font-size: 22px; font-weight: 600; color: var(--accent2); }
+.ai-body { padding: 16px; }
+.ai-output { font-size: 22px; line-height: 1.85; color: var(--text); min-height: 50px; }
+.ai-output p { margin-bottom: 10px; }
+.ai-output p:last-child { margin-bottom: 0; }
+.ai-output strong { color: var(--accent2); }
+
+.loading-dots span { animation: blink 1.4s infinite; font-size: 22px; color: var(--accent); }
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+/* ── Rebalance ── */
+.rebal-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 22px; }
+.rebal-row:last-child { border-bottom: none; }
+.rebal-arrow { font-size: 22px; width: 24px; text-align: center; }
+.rebal-stock { flex: 1; min-width: 0; }
+.rebal-stock-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rebal-stock-reason { font-size: 17px; color: var(--text2); margin-top: 2px; }
+.rebal-action { font-size: 22px; font-weight: 700; padding: 3px 10px; border-radius: 20px; font-family: 'DM Mono', monospace; flex-shrink: 0; }
+.act-buy { background: rgba(15,168,118,0.1); color: var(--green); }
+.act-sell { background: rgba(224,62,62,0.1); color: var(--red); }
+.act-hold { background: rgba(0,0,0,0.05); color: var(--text2); }
+
+.wt-bar-wrap { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.wt-bar-track { width: 40px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.wt-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+
+/* ── Modal ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; backdrop-filter: blur(3px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: 18px 18px 0 0; width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto; animation: slideUp 0.22s cubic-bezier(.32,0,.67,0); padding-bottom: var(--safe-bottom); }
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 10px auto 0; }
+.modal-title { font-size: 17px; font-weight: 600; }
+.modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 22px; line-height: 1; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.modal-close:hover { background: var(--surface2); }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 17px; color: var(--text2); font-weight: 500; }
+.form-input { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 13px; color: var(--text); font-size: 17px; font-family: 'Pretendard', sans-serif; outline: none; transition: border-color 0.15s; width: 100%; -webkit-appearance: none; }
+.form-input:focus { border-color: var(--accent); background: #fff; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-input-highlight { font-family: 'DM Mono', monospace; color: var(--accent2); font-size: 22px; font-weight: 500; }
+.modal-footer { padding: 12px 20px 16px; display: flex; gap: 8px; }
+.modal-footer .btn { flex: 1; justify-content: center; padding: 12px; font-size: 17px; }
+
+/* ── Settings Page ── */
+.settings-section { margin-bottom: 20px; }
+.settings-title { font-size: 17px; color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; font-family: 'DM Mono', monospace; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 8px; }
+.settings-row-label { font-size: 26px; font-weight: 500; color: var(--text); }
+.settings-row-sub { font-size: 17px; color: var(--text2); margin-top: 2px; }
+.api-key-wrap { position: relative; }
+.api-key-wrap .form-input { padding-right: 44px; font-family: 'DM Mono', monospace; font-size: 22px; letter-spacing: 1px; }
+.api-key-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text3); font-size: 22px; }
+
+.install-card { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 11px; padding: 18px; color: #fff; margin-bottom: 16px; }
+.install-card-title { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.install-card-desc { font-size: 22px; opacity: 0.85; line-height: 1.5; margin-bottom: 14px; }
+.install-card .btn { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); color: #fff; }
+.install-card .btn:hover { background: rgba(255,255,255,0.35); }
+
+/* ── Pages ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--surface2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── RESPONSIVE: Mobile ── */
+@media (max-width: 700px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .sidebar { display: none; }
+  .bottom-nav { display: grid; }
+  .main { height: 100dvh; }
+  .topbar { padding: 12px 16px; padding-top: calc(12px + var(--safe-top)); }
+  .content { padding: 16px; padding-bottom: calc(16px + 60px + var(--safe-bottom)); }
+  .summary-row { grid-template-columns: 1fr 1fr; }
+  .summary-row .stat-card:last-child { grid-column: 1 / -1; }
+  .grid-3-1 { grid-template-columns: 1fr; }
+  .topbar-actions .btn:not(.btn-primary) { display: none; }
+  .modal { border-radius: 18px 18px 0 0; }
+}
+
+@media (max-width: 440px) {
+  .summary-row { grid-template-columns: 1fr; }
+  .summary-row .stat-card:last-child { grid-column: auto; }
+  .stat-value { font-size: 22px; }
+  .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── Sidebar (Desktop) ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Portfolio<br>Intelligence</div>
+      <div class="logo-sub">AI-Powered · v2.0</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard',this)"><span class="nav-icon">▦</span> Dashboard</div>
+      <div class="nav-item" id="nav-holdings" onclick="showPage('holdings',this)"><span class="nav-icon">◈</span> 보유 종목</div>
+      <div class="nav-label">Analysis</div>
+      <div class="nav-item" id="nav-news" onclick="showPage('news',this)"><span class="nav-icon">◎</span> 뉴스 & 동향</div>
+      <div class="nav-item" id="nav-rebalance" onclick="showPage('rebalance',this)"><span class="nav-icon">⟳</span> AI 리밸런싱</div>
+      <div class="nav-label">More</div>
+      <div class="nav-item" id="nav-sectors" onclick="showPage('sectors',this)"><span class="nav-icon">◕</span> 섹터 배분</div>
+      <div class="nav-item" id="nav-settings" onclick="showPage('settings',this)"><span class="nav-icon">⚙</span> 설정</div>
+    </nav>
+    <div class="api-status" onclick="showPage('settings',document.getElementById('nav-settings'))">
+      <div class="api-dot" id="sidebarApiDot"></div>
+      <div class="api-status-text" id="sidebarApiText">API Key 설정 필요</div>
+    </div>
+    <div class="sidebar-total">
+      <div class="sidebar-total-label">총 포트폴리오</div>
+      <div class="sidebar-total-value" id="sidebarTotal">₩ 0</div>
+      <div class="sidebar-total-count" id="sidebarCount">종목 0개</div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-icon" onclick="showPage('settings',null)" title="설정">⚙</button>
+        <button class="btn" onclick="openModal()">＋ 종목 추가</button>
+        <button class="btn btn-primary" onclick="runAIAnalysis()">✦ AI 분석</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="summary-row">
+          <div class="stat-card">
+            <div class="stat-label">총 포트폴리오 시가</div>
+            <div class="stat-value" id="totalVal">₩ 0</div>
+            <div class="stat-sub" id="mktBreakdown">KR 0 · US 0 · ETF 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">보유 종목 수</div>
+            <div class="stat-value" id="holdingCount">0</div>
+            <div class="stat-sub" id="sectorCount">섹터 0개</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">최대 비중 종목</div>
+            <div class="stat-value" style="font-size:20px;padding-top:2px;" id="topHolding">—</div>
+            <div class="stat-sub" id="topWeight">—</div>
+          </div>
+        </div>
+
+        <div class="grid-3-1">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">보유 종목 현황</div>
+              <button class="btn" style="padding:4px 10px;font-size:20px;" onclick="showPage('holdings',document.getElementById('nav-holdings'))">전체 →</button>
+            </div>
+            <div class="panel-body">
+              <table class="table">
+                <thead><tr><th>종목</th><th>보유 시가</th><th>수익률</th><th>비중</th></tr></thead>
+                <tbody id="dashHoldingsTable">
+                  <tr><td colspan="4" style="color:var(--text3);font-size:20px;padding:16px 0;">종목을 추가해주세요</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">섹터 배분</div></div>
+            <div class="panel-body">
+              <div style="display:flex;justify-content:center;margin-bottom:12px;">
+                <canvas id="donutCanvas" width="120" height="120"></canvas>
+              </div>
+              <div class="donut-legend" id="donutLegend">
+                <div style="color:var(--text3);font-size:20px;text-align:center;">종목 추가 후 표시</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-panel">
+          <div class="ai-header">
+            <div class="ai-badge"><div class="ai-dot"></div><div class="ai-title">AI Portfolio Insights</div></div>
+            <button class="btn" style="padding:5px 12px;font-size:20px;" onclick="runAIAnalysis()">분석 실행</button>
+          </div>
+          <div class="ai-body">
+            <div class="ai-output" id="dashAIOutput">
+              <p style="color:var(--text2);">종목을 추가하고 <strong>AI 분석 실행</strong>을 눌러 포트폴리오 인사이트를 받아보세요.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOLDINGS -->
+      <div class="page" id="page-holdings">
+        <div class="tabs">
+          <div class="tab active" onclick="filterHoldings('all',this)">전체</div>
+          <div class="tab" onclick="filterHoldings('KR',this)">한국 KRX</div>
+          <div class="tab" onclick="filterHoldings('US',this)">미국</div>
+          <div class="tab" onclick="filterHoldings('ETF',this)">ETF</div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">보유 종목 — 시가·수익률 직접 입력</div>
+            <button class="btn" onclick="openModal()">＋ 추가</button>
+          </div>
+          <div class="panel-body" style="overflow-x:auto;">
+            <table class="table" style="min-width:540px;">
+              <thead>
+                <tr>
+                  <th>종목명 / 티커</th>
+                  <th>시장</th>
+                  <th>섹터</th>
+                  <th>보유 시가 (원)</th>
+                  <th>수익률 (%)</th>
+                  <th>포트 비중</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="holdingsTableFull">
+                <tr><td colspan="7" style="color:var(--text3);font-size:20px;padding:16px 0;">종목을 추가해주세요</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEWS -->
+      <div class="page" id="page-news">
+        <div class="news-filters" id="newsFilters">
+          <div class="filter-chip active" onclick="filterNews('all',this)">전체</div>
+        </div>
+        <div class="news-list" id="newsList">
+          <div style="color:var(--text3);font-size:20px;">종목을 추가하면 관련 뉴스를 확인할 수 있습니다.</div>
+        </div>
+      </div>
+
+      <!-- REBALANCE -->
+      <div class="page" id="page-rebalance">
+        <div class="ai-panel" style="margin-bottom:16px;">
+          <div class="ai-header">
+            <div class="ai-badge"><div class="ai-dot"></div><div class="ai-title">AI 리밸런싱 분석</div></div>
+            <button class="btn btn-primary" style="padding:6px 14px;font-size:20px;" onclick="runRebalanceAI()">✦ 분석 실행</button>
+          </div>
+          <div class="ai-body">
+            <div class="ai-output" id="rebalAIOutput">
+              <p style="color:var(--text2);">포트폴리오 입력 후 리밸런싱 분석을 실행하세요.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">종목별 액션 제안</div></div>
+          <div class="panel-body">
+            <div id="rebalSuggestions"><div style="color:var(--text3);font-size:20px;">분석 실행 후 표시됩니다.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTORS -->
+      <div class="page" id="page-sectors">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">섹터별 비중</div></div>
+            <div class="panel-body"><div class="sector-list" id="sectorList"><div style="color:var(--text3);font-size:20px;">종목 추가 후 표시</div></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">시장별 비중</div></div>
+            <div class="panel-body"><div class="sector-list" id="marketList"><div style="color:var(--text3);font-size:20px;">종목 추가 후 표시</div></div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">섹터 집중도 시각화</div></div>
+          <div class="panel-body">
+            <canvas id="sectorBarCanvas" width="800" height="220" style="width:100%;height:auto;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+
+        <!-- Install Card -->
+        <div class="install-card" id="installCard" style="display:none;">
+          <div class="install-card-title">📱 앱으로 설치하기</div>
+          <div class="install-card-desc">홈 화면에 추가하면 앱처럼 바로 실행할 수 있습니다. 데이터는 기기에 저장됩니다.</div>
+          <button class="btn" onclick="triggerInstall()">홈 화면에 추가</button>
+        </div>
+
+        <!-- iOS Install Guide -->
+        <div class="panel" id="iosGuide" style="display:none;margin-bottom:16px;">
+          <div class="panel-header"><div class="panel-title">📱 iOS 설치 방법</div></div>
+          <div class="panel-body" style="font-size:20px;color:var(--text2);line-height:1.7;">
+            1. 하단 공유 버튼(□↑) 탭<br>
+            2. <strong style="color:var(--text)">홈 화면에 추가</strong> 선택<br>
+            3. 오른쪽 상단 <strong style="color:var(--text)">추가</strong> 탭<br><br>
+            <span style="font-size:20px;color:var(--text3);">설치 후 홈 화면 아이콘으로 앱처럼 실행됩니다.</span>
+          </div>
+        </div>
+
+        <!-- API Key -->
+        <div class="settings-section">
+          <div class="settings-title">AI 분석 설정</div>
+          <div class="panel">
+            <div class="panel-body">
+              <div class="form-group" style="margin-bottom:14px;">
+                <label class="form-label">Anthropic API Key</label>
+                <div class="api-key-wrap">
+                  <input class="form-input" id="apiKeyInput" type="password" placeholder="sk-ant-api03-..." autocomplete="off" />
+                  <button class="api-key-toggle" onclick="toggleApiKeyVisibility()" id="apiKeyEye">👁</button>
+                </div>
+                <div style="font-size:20px;color:var(--text3);margin-top:5px;">
+                  <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--accent);text-decoration:none;">console.anthropic.com</a>에서 발급 · 기기 내 로컬에만 저장
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="saveApiKey()">저장</button>
+                <button class="btn" style="flex:1;justify-content:center;color:var(--red);" onclick="clearApiKey()">초기화</button>
+              </div>
+              <div id="apiKeyStatus" style="margin-top:10px;font-size:20px;display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data -->
+        <div class="settings-section">
+          <div class="settings-title">데이터 관리</div>
+          <div class="panel">
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
+                <div>
+                  <div class="settings-row-label">데이터 내보내기 (JSON)</div>
+                  <div class="settings-row-sub">포트폴리오 데이터를 파일로 백업</div>
+                </div>
+                <button class="btn" onclick="exportData()">📥 내보내기</button>
+              </div>
+              <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
+                <div>
+                  <div class="settings-row-label">데이터 가져오기 (JSON)</div>
+                  <div class="settings-row-sub">백업 파일에서 복원</div>
+                </div>
+                <label class="btn" style="cursor:pointer;">📤 가져오기 <input type="file" accept=".json" style="display:none;" onchange="importData(event)"></label>
+              </div>
+              <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
+                <div>
+                  <div class="settings-row-label" style="color:var(--red);">전체 데이터 삭제</div>
+                  <div class="settings-row-sub">모든 종목 데이터가 삭제됩니다</div>
+                </div>
+                <button class="btn" style="border-color:var(--red);color:var(--red);" onclick="clearAllData()">🗑 전체 삭제</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- About -->
+        <div class="settings-section">
+          <div class="settings-title">앱 정보</div>
+          <div class="panel">
+            <div class="panel-body" style="font-size:20px;color:var(--text2);line-height:1.8;">
+              <strong style="color:var(--text);">Portfolio Intelligence v2.0</strong><br>
+              KRX · NYSE/NASDAQ · ETF 포트폴리오 관리<br>
+              AI 기반 리밸런싱 분석 (Claude Sonnet)<br><br>
+              <span style="color:var(--text3);font-size:20px;">모든 데이터는 이 기기에만 저장됩니다.<br>실시간 주가는 지원하지 않으며, 시가총액은 직접 입력합니다.</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /settings -->
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<!-- ── Bottom Navigation (Mobile) ── -->
+<div class="bottom-nav" id="bottomNav">
+  <div class="bn-item active" id="bn-dashboard" onclick="showPage('dashboard',null,this)">
+    <div class="bn-icon">▦</div><div class="bn-label">홈</div>
+  </div>
+  <div class="bn-item" id="bn-holdings" onclick="showPage('holdings',null,this)">
+    <div class="bn-icon">◈</div><div class="bn-label">종목</div>
+  </div>
+  <div class="bn-item" id="bn-news" onclick="showPage('news',null,this)">
+    <div class="bn-icon">◎</div><div class="bn-label">뉴스</div>
+  </div>
+  <div class="bn-item" id="bn-rebalance" onclick="showPage('rebalance',null,this)">
+    <div class="bn-icon">⟳</div><div class="bn-label">리밸런싱</div>
+  </div>
+  <div class="bn-item" id="bn-settings" onclick="showPage('settings',null,this)">
+    <div class="bn-icon">⚙</div><div class="bn-label">설정</div>
+  </div>
+</div>
+
+<!-- ── Add Stock Modal ── -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">종목 추가</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">종목명</label>
+          <input class="form-input" id="inp-name" placeholder="예: 삼성전자" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">티커 / 종목코드</label>
+          <input class="form-input" id="inp-ticker" placeholder="예: 005930" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">시장</label>
+          <select class="form-input" id="inp-market">
+            <option value="KR">한국 (KRX)</option>
+            <option value="US">미국 (NYSE/NASDAQ)</option>
+            <option value="ETF">ETF</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">섹터</label>
+          <select class="form-input" id="inp-sector">
+            <option>반도체</option>
+            <option>IT/소프트웨어</option>
+            <option>금융</option>
+            <option>헬스케어</option>
+            <option>에너지</option>
+            <option>소비재</option>
+            <option>산업재</option>
+            <option>ETF/인덱스</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">보유 시가총액 (원)</label>
+        <input class="form-input form-input-highlight" id="inp-value" type="number" inputmode="numeric" placeholder="예: 5000000" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">수익률 (%)</label>
+        <input class="form-input" id="inp-return" type="number" inputmode="decimal" step="0.01" placeholder="예: 12.5 또는 -8.3" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">메모 (선택)</label>
+        <input class="form-input" id="inp-memo" placeholder="투자 이유, 목표가 등" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="addHolding()">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── PWA Install Banner ── -->
+<div id="installBanner">
+  <span>📱 홈 화면에 앱으로 설치할 수 있습니다</span>
+  <button onclick="triggerInstall()">설치</button>
+  <button class="dismiss" onclick="dismissInstall()">✕</button>
+</div>
+
+<script>
+// ── State ──
+let holdings = JSON.parse(localStorage.getItem('pi_holdings_v2') || '[]');
+let currentPage = 'dashboard';
+let newsFilter = 'all';
+let holdingsFilter = 'all';
+let deferredPrompt = null;
+
+const COLORS = ['#3b7ef5','#0fa876','#7c5cbf','#d4a010','#b5882a','#e07020','#e03e3e','#0891b2'];
+const PAGE_TITLES = { dashboard:'Dashboard', holdings:'보유 종목', news:'뉴스 & 동향', rebalance:'AI 리밸런싱', sectors:'섹터 배분', settings:'설정' };
+
+// ── PWA: Service Worker ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ── PWA: Install prompt ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('pi_install_dismissed')) {
+    document.getElementById('installBanner').classList.add('show');
+    document.getElementById('installCard').style.display = 'block';
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+  document.getElementById('installCard').style.display = 'none';
+  deferredPrompt = null;
+});
+
+function triggerInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+    document.getElementById('installBanner').classList.remove('show');
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('show');
+  localStorage.setItem('pi_install_dismissed', '1');
+}
+
+// iOS detection for install guide
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+if (isIOS && !isStandalone) {
+  document.getElementById('iosGuide').style.display = 'block';
+}
+
+// ── API Key ──
+function getApiKey() { return localStorage.getItem('pi_api_key') || ''; }
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { showApiStatus('API Key를 입력해주세요.', false); return; }
+  if (!key.startsWith('sk-ant-')) { showApiStatus('올바른 API Key 형식이 아닙니다. (sk-ant-... 로 시작)', false); return; }
+  localStorage.setItem('pi_api_key', key);
+  showApiStatus('✓ 저장되었습니다.', true);
+  updateApiStatus();
+}
+
+function clearApiKey() {
+  localStorage.removeItem('pi_api_key');
+  document.getElementById('apiKeyInput').value = '';
+  showApiStatus('API Key가 삭제되었습니다.', false);
+  updateApiStatus();
+}
+
+function showApiStatus(msg, ok) {
+  const el = document.getElementById('apiKeyStatus');
+  el.style.display = 'block';
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+  el.textContent = msg;
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function toggleApiKeyVisibility() {
+  const inp = document.getElementById('apiKeyInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function updateApiStatus() {
+  const key = getApiKey();
+  const dot = document.getElementById('sidebarApiDot');
+  const txt = document.getElementById('sidebarApiText');
+  if (key) {
+    dot.classList.add('ok');
+    txt.textContent = 'API Key 설정됨';
+  } else {
+    dot.classList.remove('ok');
+    txt.textContent = 'API Key 설정 필요';
+  }
+}
+
+// Load existing key into input (masked)
+const existingKey = getApiKey();
+if (existingKey) document.getElementById('apiKeyInput').value = existingKey;
+updateApiStatus();
+
+// ── Data Export/Import ──
+function exportData() {
+  const data = { holdings, exportedAt: new Date().toISOString(), version: 2 };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `portfolio-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const data = JSON.parse(evt.target.result);
+      const imported = data.holdings || data;
+      if (!Array.isArray(imported)) throw new Error('invalid');
+      if (!confirm(`${imported.length}개 종목을 가져옵니다. 기존 데이터는 덮어씌워집니다. 계속할까요?`)) return;
+      holdings = imported;
+      save(); renderAll();
+      alert('✓ 데이터를 성공적으로 가져왔습니다.');
+    } catch { alert('올바른 백업 파일이 아닙니다.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('모든 종목 데이터를 삭제합니다. 이 작업은 되돌릴 수 없습니다.')) return;
+  holdings = [];
+  save(); renderAll();
+  alert('데이터가 삭제되었습니다.');
+}
+
+// ── Navigation ──
+function showPage(id, sidebarEl, bnEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('pageTitle').textContent = PAGE_TITLES[id] || id;
+  if (sidebarEl) sidebarEl.classList.add('active');
+  const sidebarNav = document.getElementById('nav-' + id);
+  if (sidebarNav) sidebarNav.classList.add('active');
+  const bnItem = bnEl || document.getElementById('bn-' + id);
+  if (bnItem) bnItem.classList.add('active');
+  currentPage = id;
+  if (id === 'sectors') renderSectors();
+  if (id === 'news') renderNews();
+  if (id === 'holdings') renderHoldingsFull();
+  // Scroll top
+  document.querySelector('.content').scrollTop = 0;
+}
+
+// ── Modal ──
+function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  ['inp-name','inp-ticker','inp-value','inp-return','inp-memo'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+}
+function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+// ── CRUD ──
+function addHolding() {
+  const name = document.getElementById('inp-name').value.trim();
+  const ticker = document.getElementById('inp-ticker').value.trim().toUpperCase();
+  if (!name || !ticker) { alert('종목명과 티커를 입력해주세요.'); return; }
+  const value = parseFloat(document.getElementById('inp-value').value) || 0;
+  const retVal = document.getElementById('inp-return').value;
+  const returnRate = retVal === '' ? undefined : parseFloat(retVal);
+  const market = document.getElementById('inp-market').value;
+  const sector = document.getElementById('inp-sector').value;
+  const memo = document.getElementById('inp-memo').value.trim();
+  holdings.push({ id: Date.now(), name, ticker, market, sector, value, returnRate, memo });
+  save(); closeModal(); renderAll();
+}
+
+function removeHolding(id) {
+  if (!confirm('이 종목을 삭제하시겠습니까?')) return;
+  holdings = holdings.filter(h => h.id !== id);
+  save(); renderAll();
+}
+
+function updateValue(id, val) {
+  const h = holdings.find(x => x.id === id); if (!h) return;
+  h.value = parseFloat(val) || 0;
+  save(); renderSummaryOnly();
+}
+
+function updateReturn(id, val) {
+  const h = holdings.find(x => x.id === id); if (!h) return;
+  h.returnRate = val === '' ? undefined : parseFloat(val);
+  save(); renderSummaryOnly();
+}
+
+function save() { localStorage.setItem('pi_holdings_v2', JSON.stringify(holdings)); }
+
+// ── Calculations ──
+function total() { return holdings.reduce((s, h) => s + (h.value || 0), 0); }
+
+function fmtKRW(n) {
+  if (n >= 1e8) return '₩' + (n/1e8).toFixed(2) + '억';
+  if (n >= 1e4) return '₩' + Math.round(n/1e4) + '만';
+  return '₩' + Math.round(n).toLocaleString('ko-KR');
+}
+function fmtFull(n) { return '₩' + Math.round(n).toLocaleString('ko-KR'); }
+
+// ── Render All ──
+function renderAll() {
+  renderDashboard(); renderSidebar();
+  if (currentPage === 'holdings') renderHoldingsFull();
+  if (currentPage === 'sectors') renderSectors();
+  if (currentPage === 'news') renderNews();
+}
+
+function renderSummaryOnly() {
+  renderDashboard(); renderSidebar();
+  if (currentPage === 'holdings') renderHoldingsFull();
+}
+
+function renderSidebar() {
+  document.getElementById('sidebarTotal').textContent = fmtFull(total());
+  document.getElementById('sidebarCount').textContent = `종목 ${holdings.length}개`;
+}
+
+function renderDashboard() {
+  const t = total();
+  document.getElementById('totalVal').textContent = fmtFull(t);
+  const kr = holdings.filter(h=>h.market==='KR').length;
+  const us = holdings.filter(h=>h.market==='US').length;
+  const etf = holdings.filter(h=>h.market==='ETF').length;
+  document.getElementById('mktBreakdown').textContent = `KR ${kr} · US ${us} · ETF ${etf}`;
+  document.getElementById('holdingCount').textContent = holdings.length;
+  document.getElementById('sectorCount').textContent = `섹터 ${new Set(holdings.map(h=>h.sector)).size}개`;
+
+  if (holdings.length) {
+    const top = [...holdings].sort((a,b)=>b.value-a.value)[0];
+    const wt = t > 0 ? (top.value/t*100).toFixed(1) : 0;
+    document.getElementById('topHolding').textContent = `${top.name} (${top.ticker})`;
+    document.getElementById('topWeight').textContent = `포트 비중 ${wt}%`;
+  } else {
+    document.getElementById('topHolding').textContent = '—';
+    document.getElementById('topWeight').textContent = '—';
+  }
+
+  const sorted = [...holdings].sort((a,b)=>b.value-a.value);
+  const tbody = document.getElementById('dashHoldingsTable');
+  if (!holdings.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text3);font-size:20px;padding:16px 0;">종목을 추가해주세요</td></tr>';
+  } else {
+    tbody.innerHTML = sorted.slice(0,7).map(h => {
+      const wt = t > 0 ? h.value/t*100 : 0;
+      const hasR = h.returnRate !== undefined;
+      const rColor = hasR ? (h.returnRate>=0?'var(--green)':'var(--red)') : 'var(--text3)';
+      const rText = hasR ? (h.returnRate>=0?'+':'') + h.returnRate.toFixed(2)+'%' : '—';
+      return `<tr>
+        <td><span class="ticker-badge">${h.ticker}</span><div class="stock-name">${h.name}</div></td>
+        <td>${fmtKRW(h.value)}</td>
+        <td style="color:${rColor};">${rText}</td>
+        <td>
+          <div class="wt-bar-wrap">
+            <span style="font-size:20px;">${wt.toFixed(1)}%</span>
+            <div class="wt-bar-track"><div class="wt-bar-fill" style="width:${Math.min(wt*2,100)}%"></div></div>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+  renderDonut();
+}
+
+function renderDonut() {
+  const canvas = document.getElementById('donutCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,120,120);
+  const t = total(); if (!t) return;
+  const sectors = {};
+  holdings.forEach(h => { sectors[h.sector]=(sectors[h.sector]||0)+h.value; });
+  const entries = Object.entries(sectors).sort((a,b)=>b[1]-a[1]);
+  let angle = -Math.PI/2;
+  entries.forEach(([,val],i) => {
+    const sweep = val/t*2*Math.PI;
+    ctx.beginPath(); ctx.moveTo(60,60);
+    ctx.arc(60,60,48,angle,angle+sweep);
+    ctx.closePath(); ctx.fillStyle=COLORS[i%COLORS.length]; ctx.fill();
+    angle += sweep;
+  });
+  ctx.beginPath(); ctx.arc(60,60,28,0,2*Math.PI);
+  ctx.fillStyle='#ffffff'; ctx.fill();
+  document.getElementById('donutLegend').innerHTML = entries.map(([sec,val],i)=>`
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${COLORS[i%COLORS.length]}"></div>
+      <span>${sec}</span>
+      <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:20px;color:var(--text)">${(val/t*100).toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+function renderHoldingsFull() {
+  const t = total();
+  const filtered = holdingsFilter==='all' ? holdings : holdings.filter(h=>h.market===holdingsFilter);
+  const tbody = document.getElementById('holdingsTableFull');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text3);font-size:20px;padding:16px 0;">${holdings.length?'해당 시장의 종목이 없습니다':'종목을 추가해주세요'}</td></tr>`;
+    return;
+  }
+  const sorted = [...filtered].sort((a,b)=>b.value-a.value);
+  tbody.innerHTML = sorted.map(h => {
+    const wt = t > 0 ? h.value/t*100 : 0;
+    const mktClass = h.market==='KR'?'mkt-kr':h.market==='US'?'mkt-us':'mkt-etf';
+    const retColor = h.returnRate!==undefined ? (h.returnRate>=0?'var(--green)':'var(--red)') : 'inherit';
+    return `<tr>
+      <td>
+        <span class="ticker-badge">${h.ticker}</span>
+        <div class="stock-name">${h.name}</div>
+        ${h.memo?`<div style="font-size:20px;color:var(--text3);margin-top:1px;">${h.memo}</div>`:''}
+      </td>
+      <td><span class="mkt-badge ${mktClass}">${h.market}</span></td>
+      <td style="font-size:20px;color:var(--text2);text-align:left;">${h.sector}</td>
+      <td>
+        <input class="value-input" type="number" inputmode="numeric" value="${h.value}"
+          onchange="updateValue(${h.id},this.value)" title="시가총액 수정" />
+      </td>
+      <td>
+        <input class="value-input" type="number" inputmode="decimal" step="0.01"
+          value="${h.returnRate!==undefined?h.returnRate:''}"
+          placeholder="0.00"
+          onchange="updateReturn(${h.id},this.value)"
+          style="width:75px;color:${retColor};" />
+        <span style="font-size:20px;color:var(--text3);margin-left:2px;">%</span>
+      </td>
+      <td>
+        <div class="wt-bar-wrap">
+          <span style="font-size:20px;">${wt.toFixed(1)}%</span>
+          <div class="wt-bar-track"><div class="wt-bar-fill" style="width:${Math.min(wt*2,100)}%"></div></div>
+        </div>
+      </td>
+      <td>
+        <button onclick="removeHolding(${h.id})"
+          style="background:none;border:1px solid var(--border2);color:var(--text3);border-radius:5px;padding:3px 8px;cursor:pointer;font-size:20px;"
+          onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'">삭제</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterHoldings(mkt, el) {
+  holdingsFilter = mkt;
+  document.querySelectorAll('#page-holdings .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderHoldingsFull();
+}
+
+function renderSectors() {
+  const t = total();
+  const sectors={}, markets={KR:0,US:0,ETF:0};
+  holdings.forEach(h => { sectors[h.sector]=(sectors[h.sector]||0)+h.value; markets[h.market]=(markets[h.market]||0)+h.value; });
+  const cc=['c1','c2','c3','c4','c5','c6','c7','c8'];
+  function renderBarList(obj,elId) {
+    const entries=Object.entries(obj).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+    const el=document.getElementById(elId);
+    if (!entries.length){el.innerHTML='<div style="color:var(--text3);font-size:20px;">종목 추가 후 표시됩니다.</div>';return;}
+    el.innerHTML=entries.map(([k,v],i)=>`
+      <div>
+        <div class="sector-row"><div class="sector-name">${k}</div><div class="sector-pct">${(v/t*100).toFixed(1)}% · ${fmtKRW(v)}</div></div>
+        <div class="bar-track"><div class="bar-fill ${cc[i%cc.length]}" style="width:${v/t*100}%"></div></div>
+      </div>`).join('');
+  }
+  renderBarList(sectors,'sectorList');
+  renderBarList({'한국 KRX':markets.KR,'미국 NYSE/NASDAQ':markets.US,'ETF':markets.ETF},'marketList');
+  drawSectorBars(sectors,t);
+}
+
+function drawSectorBars(sectors,t) {
+  const canvas=document.getElementById('sectorBarCanvas');
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const entries=Object.entries(sectors).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  if (!entries.length) return;
+  const barH=26,gap=10,lp=120,rp=80;
+  const maxPct=Math.max(...entries.map(([,v])=>v/t*100));
+  entries.forEach(([sec,val],i)=>{
+    const pct=val/t*100,y=i*(barH+gap)+8;
+    const bw=(pct/(maxPct||1))*(canvas.width-lp-rp);
+    ctx.fillStyle='#4a5578';ctx.font='12px Pretendard,sans-serif';ctx.textAlign='right';
+    ctx.fillText(sec,lp-8,y+barH/2+4);
+    ctx.fillStyle=COLORS[i%COLORS.length]+'22';ctx.fillRect(lp,y,canvas.width-lp-rp,barH);
+    ctx.fillStyle=COLORS[i%COLORS.length];ctx.fillRect(lp,y,bw,barH);
+    ctx.fillStyle='#1a2035';ctx.font='500 12px "DM Mono",monospace';ctx.textAlign='left';
+    ctx.fillText(pct.toFixed(1)+'%  '+fmtKRW(val),lp+bw+8,y+barH/2+4);
+  });
+}
+
+// ── News ──
+const sampleNewsDB = {
+  '005930':[
+    {headline:'삼성전자, HBM3E 고대역폭 메모리 NVIDIA 공급 최종 승인',summary:'NVIDIA의 엄격한 품질 테스트를 통과하며 HBM 공급 계약이 확정됐습니다. AI 서버용 고성능 메모리 수요 증가에 따라 2025년 하반기부터 대규모 공급이 시작될 전망입니다.',sentiment:'pos',time:'2시간 전'},
+    {headline:'삼성전자 4분기 반도체 부문 영업이익 9.2조, 시장 예상 상회',summary:'메모리 가격 반등과 수율 개선으로 수익성이 개선되었습니다. HBM 및 DDR5 제품 믹스 개선이 주요 기여 요인으로 분석됩니다.',sentiment:'pos',time:'5시간 전'},
+    {headline:'삼성전자 파운드리 2nm 공정 수율 개선 지연 우려',summary:'업계 소식에 따르면 TSMC 대비 파운드리 2nm 수율이 목표치에 미달한다는 보고가 있습니다.',sentiment:'neg',time:'1일 전'},
+  ],
+  'NVDA':[
+    {headline:'NVIDIA Blackwell GPU 출하량 2025년 급증 전망',summary:'NVIDIA가 차세대 Blackwell 아키텍처 GPU 생산량을 대폭 확대하고 있습니다. AI 서버 수요가 공급을 초과하는 상황에서 가격 프리미엄이 유지될 전망입니다.',sentiment:'pos',time:'30분 전'},
+    {headline:'NVIDIA, 중국 수출 규제로 H20 칩 판매 제동',summary:'미 상무부의 추가 수출 규제로 NVIDIA의 중국향 AI 칩 판매에 영향이 예상됩니다.',sentiment:'neg',time:'3시간 전'},
+  ],
+  '000660':[
+    {headline:'SK하이닉스, HBM3E 12단 양산 개시…경쟁사 대비 6개월 선행',summary:'SK하이닉스가 세계 최초로 HBM3E 12단 적층 제품을 양산하기 시작했습니다. NVIDIA GB200에 독점 공급되며 2025년 상반기 매출에 크게 기여할 전망입니다.',sentiment:'pos',time:'1시간 전'},
+    {headline:'SK하이닉스 4분기 HBM 덕에 사상 최대 영업이익 달성',summary:'4분기 영업이익이 8.3조원을 기록하며 분기 기준 사상 최대치를 달성했습니다.',sentiment:'pos',time:'4시간 전'},
+  ],
+  'default':[
+    {headline:'글로벌 반도체 시장, AI 수요에 힘입어 2025년 20% 성장 전망',summary:'WSTS는 AI 관련 반도체 수요 급증으로 2025년 글로벌 반도체 시장이 전년 대비 약 20% 성장할 것으로 전망했습니다.',sentiment:'pos',time:'2시간 전'},
+    {headline:'Fed, 금리 동결 결정…증시 반응 엇갈려',summary:'연준이 기준금리를 동결하며 인플레이션 추이를 관망하기로 했습니다. 기술주 중심으로 변동성이 확대되고 있습니다.',sentiment:'neu',time:'6시간 전'},
+  ]
+};
+
+function getNewsForHoldings() {
+  const newsMap={};
+  holdings.forEach(h=>{
+    const db=sampleNewsDB[h.ticker]||sampleNewsDB['default'];
+    newsMap[h.ticker]=db.map(n=>({...n,ticker:h.ticker,name:h.name}));
+  });
+  if (!holdings.length) newsMap['MARKET']=sampleNewsDB['default'].map(n=>({...n,ticker:'MARKET',name:'시장 일반'}));
+  return newsMap;
+}
+
+function renderNews() {
+  const newsMap=getNewsForHoldings();
+  const allTickers=Object.keys(newsMap);
+  document.getElementById('newsFilters').innerHTML=
+    `<div class="filter-chip ${newsFilter==='all'?'active':''}" onclick="filterNews('all',this)">전체</div>`+
+    allTickers.map(t=>`<div class="filter-chip ${newsFilter===t?'active':''}" onclick="filterNews('${t}',this)">${t}</div>`).join('');
+  const allNews=[];
+  allTickers.forEach(t=>{if(newsFilter==='all'||newsFilter===t)newsMap[t].forEach(n=>allNews.push(n));});
+  const el=document.getElementById('newsList');
+  if (!allNews.length){el.innerHTML='<div style="color:var(--text3);font-size:20px;">표시할 뉴스가 없습니다.</div>';return;}
+  el.innerHTML=allNews.map((n,i)=>`
+    <div class="news-item" id="ni-${i}">
+      <div class="news-meta">
+        <span class="news-ticker">${n.ticker}</span>
+        <span class="news-sentiment ${n.sentiment==='pos'?'sent-pos':n.sentiment==='neg'?'sent-neg':'sent-neu'}">${n.sentiment==='pos'?'▲ 긍정':n.sentiment==='neg'?'▼ 부정':'— 중립'}</span>
+        <span class="news-time">${n.time}</span>
+      </div>
+      <div class="news-headline">${n.headline}</div>
+      <div class="news-summary" id="ns-${i}">${n.summary}</div>
+      <button class="news-expand-btn" onclick="toggleNews('ns-${i}',this)">자세히 보기 ↓</button>
+    </div>`).join('');
+}
+
+function filterNews(t,el){newsFilter=t;renderNews();}
+function toggleNews(sid,btn){
+  const s=document.getElementById(sid);
+  const v=s.style.display==='block';
+  s.style.display=v?'none':'block';
+  btn.textContent=v?'자세히 보기 ↓':'접기 ↑';
+}
+
+// ── AI ──
+async function callClaude(prompt) {
+  const key = getApiKey();
+  if (!key) {
+    if (confirm('API Key가 설정되지 않았습니다. 설정 화면으로 이동할까요?')) showPage('settings', null, null);
+    throw new Error('no_key');
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content?.[0]?.text || '';
+}
+
+async function runAIAnalysis() {
+  if (!holdings.length) { alert('종목을 먼저 추가해주세요.'); return; }
+  const out = document.getElementById('dashAIOutput');
+  out.innerHTML = '<div style="display:flex;align-items:center;gap:10px;"><div class="loading-dots"><span>●</span><span>●</span><span>●</span></div><span style="color:var(--text2);font-size:20px;">AI 분석 중...</span></div>';
+  const t = total();
+  const portfolioDesc = holdings.map(h => {
+    const wt = t>0?(h.value/t*100).toFixed(1):0;
+    const ret = h.returnRate!==undefined ? `수익률 ${h.returnRate>=0?'+':''}${h.returnRate.toFixed(2)}%` : '수익률 미입력';
+    return `${h.name}(${h.ticker}, ${h.market}, ${h.sector}): 비중 ${wt}%, 시가 ${fmtKRW(h.value)}, ${ret}`;
+  }).join('\n');
+  const sectorMap={};
+  holdings.forEach(h=>{sectorMap[h.sector]=(sectorMap[h.sector]||0)+h.value;});
+  const sectorDesc=Object.entries(sectorMap).map(([s,v])=>`${s}: ${(v/t*100).toFixed(1)}%`).join(', ');
+  const prompt = `당신은 전문 포트폴리오 매니저입니다. 아래 포트폴리오를 분석하고 전략적 인사이트를 제공해주세요.
+
+포트폴리오 구성:
+${portfolioDesc}
+
+섹터 배분: ${sectorDesc}
+
+다음 내용을 분석해주세요 (한국어로, 명확하게 3-4단락):
+1. 현재 포트폴리오의 집중도 및 분산 상태 평가
+2. 주요 리스크 포인트 (섹터/시장 쏠림 등)
+3. 리밸런싱 방향성 제안
+4. 현 거시 환경을 고려한 핵심 전략 1-2가지`;
+  try {
+    const text = await callClaude(prompt);
+    out.innerHTML = text.split('\n').filter(Boolean).map(p=>`<p>${p}</p>`).join('');
+  } catch(e) {
+    if (e.message !== 'no_key') out.innerHTML = `<p style="color:var(--red);">오류: ${e.message}</p>`;
+    else out.innerHTML = '<p style="color:var(--text2);">API Key를 설정 후 다시 시도해주세요.</p>';
+  }
+}
+
+async function runRebalanceAI() {
+  if (!holdings.length) { alert('종목을 먼저 추가해주세요.'); return; }
+  document.getElementById('rebalAIOutput').innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;"><div class="loading-dots"><span>●</span><span>●</span><span>●</span></div><span style="color:var(--text2);font-size:20px;">리밸런싱 분석 중...</span></div>';
+  document.getElementById('rebalSuggestions').innerHTML = '<div style="color:var(--text2);font-size:20px;">분석 중...</div>';
+  const t = total();
+  const portfolioDesc = holdings.map(h => {
+    const wt = t>0?(h.value/t*100).toFixed(1):0;
+    const ret = h.returnRate!==undefined ? `수익률 ${h.returnRate>=0?'+':''}${h.returnRate.toFixed(2)}%` : '수익률 미입력';
+    return `${h.name}(${h.ticker}, ${h.sector}): 비중 ${wt}%, 시가 ${fmtKRW(h.value)}, ${ret}`;
+  }).join(', ');
+  const prompt = `포트폴리오 리밸런싱 전문가로서 아래 포트폴리오를 분석해주세요.
+
+현재 포트폴리오: ${portfolioDesc}
+
+응답은 반드시 다음 JSON 형식만으로 주세요 (다른 텍스트 없이):
+{"analysis":"3-4문장의 전체 리밸런싱 분석 (한국어)","actions":[{"ticker":"티커","name":"종목명","action":"BUY/SELL/HOLD","reason":"30자 이내 이유"}]}`;
+  try {
+    const raw = await callClaude(prompt);
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json|```/g,'').trim()); } catch { parsed = { analysis: raw, actions: [] }; }
+    document.getElementById('rebalAIOutput').innerHTML = `<p>${parsed.analysis||'분석 완료'}</p>`;
+    const actions = parsed.actions || [];
+    const arrows={BUY:'↑',SELL:'↓',HOLD:'→'};
+    const actClass={BUY:'act-buy',SELL:'act-sell',HOLD:'act-hold'};
+    document.getElementById('rebalSuggestions').innerHTML = !actions.length
+      ? '<div style="color:var(--text2);font-size:20px;">액션 제안이 없습니다.</div>'
+      : actions.map(a=>`<div class="rebal-row">
+          <div class="rebal-arrow">${arrows[a.action]||'→'}</div>
+          <div class="rebal-stock">
+            <div class="rebal-stock-name"><span class="ticker-badge">${a.ticker}</span> ${a.name||''}</div>
+            <div class="rebal-stock-reason">${a.reason}</div>
+          </div>
+          <span class="rebal-action ${actClass[a.action]||'act-hold'}">${a.action}</span>
+        </div>`).join('');
+  } catch(e) {
+    if (e.message !== 'no_key') {
+      document.getElementById('rebalAIOutput').innerHTML = `<p style="color:var(--red);">오류: ${e.message}</p>`;
+    } else {
+      document.getElementById('rebalAIOutput').innerHTML = '<p style="color:var(--text2);">API Key를 설정 후 다시 시도해주세요.</p>';
+    }
+  }
+}
+
+// ── Init ──
+renderAll();
+</script>
+</body>
+</html>
